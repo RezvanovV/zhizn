@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useState, useEffect, useRef, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import type { User } from '@supabase/supabase-js';
 import { Link } from 'react-router-dom';
 import { ChevronIcon, ProfileIcon } from '../components/Icons';
@@ -14,7 +15,8 @@ export default function Profile({ user }: { user: User }) {
   const savedFirstName = typeof user.user_metadata.first_name === 'string' ? user.user_metadata.first_name : '';
   const savedLastName = typeof user.user_metadata.last_name === 'string' ? user.user_metadata.last_name : '';
   const [theme, setTheme] = useState(() => localStorage.getItem('zhizn-theme') || 'system');
-  const [panel,setPanel] = useState<'theme'|'trash'|null>(null);
+  const [panel,setPanel] = useState<'settings'|'theme'|'trash'|null>(null);
+  useEffect(()=>{if(!panel)return; const previous=document.body.style.overflow; document.body.style.overflow='hidden'; const key=(e:KeyboardEvent)=>{if(e.key==='Escape')setPanel(panel==='settings'?null:'settings');}; window.addEventListener('keydown',key); return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',key);};},[panel]);
   function changeTheme(value: string) {
     setTheme(value);
     localStorage.setItem('zhizn-theme', value);
@@ -119,13 +121,7 @@ export default function Profile({ user }: { user: User }) {
         )}
       </section>
 
-      <details className="profile-settings list">
-        <summary className="row"><span className="row-title">Настройки</span><ChevronIcon /></summary>
-        <div className="profile-panel">
-          <button className="row" onClick={()=>setPanel('theme')}><span className="row-title">Тема</span><span className="sub">{theme==='dark'?'Тёмная':theme==='light'?'Светлая':'Системная'}</span><ChevronIcon/></button>
-          <button className="row" onClick={()=>setPanel('trash')}><span className="row-title">Корзина</span><ChevronIcon/></button>
-        </div>
-      </details>
+      <div className="list"><button type="button" className="row" style={{width:'100%',border:0,background:'transparent',color:'inherit',textAlign:'left'}} onClick={()=>setPanel('settings')}><span className="row-title">Настройки</span><ChevronIcon/></button></div>
       <details className="profile-settings list">
         <summary className="row">
           <span className="row-title">Настройки аккаунта</span>
@@ -176,13 +172,38 @@ export default function Profile({ user }: { user: User }) {
         {pending === 'logout' ? 'Выхожу…' : 'Выйти из аккаунта'}
       </button>
       {message('logout')}
-      {panel && <SettingsSheet title={panel==='theme'?'Тема':'Корзина'} close={()=>setPanel(null)}>{panel==='theme'?<div className="list">{[['system','Системная'],['light','Светлая'],['dark','Тёмная']].map(([v,label])=><button key={v} className="row" onClick={()=>changeTheme(v)}><span className="row-title">{label}</span>{theme===v&&<span>✓</span>}</button>)}</div>:<TrashCards/>}</SettingsSheet>}
+      {panel && createPortal(<>
+        <style>{`
+          @keyframes settings-in { from { transform:translateX(100%); } to { transform:translateX(0); } }
+          @keyframes sheet-in { from { transform:translateY(100%); } to { transform:translateY(0); } }
+          .ios-settings-row { appearance:none; display:flex; align-items:center; gap:14px; width:100%; min-height:58px; padding:12px 16px; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+          .ios-settings-row + .ios-settings-row { border-top:1px solid color-mix(in srgb,currentColor 10%,transparent); }
+          .ios-settings-row:active { background:color-mix(in srgb,currentColor 7%,transparent); }
+          .ios-settings-group { border-radius:16px; overflow:hidden; background:color-mix(in srgb,currentColor 5%,var(--bg)); }
+          @media(prefers-reduced-motion:reduce){ .ios-settings-page,.ios-settings-sheet { animation:none!important; } }
+        `}</style>
+        <section className="ios-settings-page" role="dialog" aria-modal={panel==='settings'} aria-label="Настройки" style={{position:'fixed',inset:0,zIndex:100,background:'var(--bg)',color:'var(--text)',overflowY:'auto',animation:'settings-in .28s ease-out',padding:'max(16px, env(safe-area-inset-top)) 20px 24px'}}>
+          <div style={{maxWidth:480,margin:'auto'}}>
+            <button className="profile-text-button" onClick={()=>setPanel(null)} style={{padding:'10px 0',display:'flex',alignItems:'center',gap:6}}><span aria-hidden="true" style={{transform:'rotate(180deg)',display:'inline-flex'}}><ChevronIcon/></span>Профиль</button>
+            <h1 className="h1" style={{margin:'20px 0'}}>Настройки</h1>
+            <div className="ios-settings-group">
+              <button className="ios-settings-row" onClick={()=>setPanel('theme')}><SettingsIcon kind="theme"/><span style={{flex:1}}>Тема</span><span className="sub">{theme==='dark'?'Тёмная':theme==='light'?'Светлая':'Системная'}</span></button>
+              <button className="ios-settings-row" onClick={()=>setPanel('trash')}><SettingsIcon kind="trash"/><span>Корзина</span></button>
+            </div>
+          </div>
+        </section>
+        {panel!=='settings' && <SettingsSheet title={panel==='theme'?'Тема':'Корзина'} close={()=>setPanel('settings')}>{panel==='theme'?<div className="ios-settings-group">{[['system','Системная'],['light','Светлая'],['dark','Тёмная']].map(([v,label])=><button key={v} className="ios-settings-row" onClick={()=>changeTheme(v)}><span style={{flex:1}}>{label}</span>{theme===v&&<span>✓</span>}</button>)}</div>:<TrashCards/>}</SettingsSheet>}
+      </>,document.body)}
     </main>
   );
 }
 
+function SettingsIcon({kind}:{kind:'theme'|'trash'}){
+ return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{kind==='theme'?<><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></>:<><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></>}</svg>;
+}
 function SettingsSheet({title,close,children}:{title:string;close:()=>void;children:import('react').ReactNode}){
- return <div role="dialog" aria-modal="true" aria-label={title} style={{position:'fixed',inset:0,zIndex:100,background:'rgba(0,0,0,.45)',display:'flex',justifyContent:'center',alignItems:'flex-end'}} onClick={close}><section onClick={e=>e.stopPropagation()} style={{background:'var(--bg)',color:'var(--text)',width:'100%',maxWidth:480,height:'94dvh',borderRadius:'24px 24px 0 0',padding:'16px 20px',overflowY:'auto'}}><div className="head-row"><h1 className="h1">{title}</h1><button className="chip" onClick={close}>Готово</button></div>{children}</section></div>;
+ const start=useRef(0);
+ return <div role="dialog" aria-modal="true" aria-label={title} style={{position:'fixed',inset:0,zIndex:110,background:'rgba(0,0,0,.38)',display:'flex',justifyContent:'center',alignItems:'flex-end'}} onClick={close}><section className="ios-settings-sheet" onClick={e=>e.stopPropagation()} style={{background:'var(--bg)',color:'var(--text)',width:'100%',maxWidth:520,height:'78dvh',borderRadius:'26px 26px 0 0',padding:'0 20px max(20px, env(safe-area-inset-bottom))',overflowY:'auto',boxSizing:'border-box',animation:'sheet-in .3s ease-out'}}><div onTouchStart={e=>{start.current=e.touches[0].clientY;}} onTouchEnd={e=>{if(e.changedTouches[0].clientY-start.current>65)close();}} style={{padding:'10px 0 18px',touchAction:'none'}}><div aria-hidden="true" style={{width:36,height:5,borderRadius:5,background:'currentColor',opacity:.25,margin:'0 auto 20px'}}/><div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}><h1 className="h1">{title}</h1><button className="profile-text-button" onClick={close}>Готово</button></div></div>{children}</section></div>;
 }
 function TrashCards(){
  const {data,error,reload}=useLoad(()=>api.trashCards(),[]);
