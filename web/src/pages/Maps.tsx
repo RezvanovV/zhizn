@@ -10,7 +10,10 @@ const zones = [
 ];
 const cells = Array.from({ length: 520 }, (_, n) => {
   const x = n % 20, y = Math.floor(n / 20);
-  return zones.map((z, i) => ({ i, d: (x-z.x)**2+(y-z.y)**2+3*Math.sin(x*1.7+y*.8+i) }))
+  // Smooth coordinate warping creates organic, stable territory borders.
+  const wx = x + 2.5 * Math.sin(y * .57) + .85 * Math.sin(y * 1.13 + x * .35);
+  const wy = y + 2.0 * Math.sin(x * .65 + y * .22) + .7 * Math.cos(x * 1.2);
+  return zones.map((z, i) => ({ i, d: (wx-z.x)**2+(wy-z.y)**2 }))
     .sort((a,b) => a.d-b.d)[0].i;
 });
 
@@ -31,7 +34,6 @@ export default function Maps() {
           {zones.map((z,i) => <text key={z.name} x={z.x*10+5} y={z.y*10+5} textAnchor="middle" dominantBaseline="middle" fontSize="7" fontWeight="800" fill={dark ? '#fff' : '#18212c'} stroke={dark ? '#171D29' : '#fff'} strokeWidth="2" paintOrder="stroke" style={{pointerEvents:'none'}}>{z.name}</text>)}
         </svg>
       </div>
-      <div className="grid3">{zones.map((z,i) => <button key={z.name} className="chip" aria-pressed={i===selected} onClick={() => setSelected(i)} style={{border:'2px solid '+(i===selected ? z.color : 'transparent'),padding:'8px 3px'}}><span style={{color:z.color}}>● </span>{z.name}</button>)}</div>
       <div className="card"><div className="card-row"><strong>{zone.name}</strong><span className="sub">{done} / {total}</span></div>
         <div style={{height:7,background:'var(--grey-soft)',borderRadius:8,overflow:'hidden'}}><div style={{width:100*done/total+'%',height:'100%',background:zone.color,transition:'width .25s'}} /></div>
         <button className="chip accent on" disabled={done===total} onClick={() => setFilled(prev => {const n=cells.findIndex((i,n) => i===selected && !prev.includes(n));return n<0 ? prev : [...prev,n];})}>+ Отметить действие</button>
