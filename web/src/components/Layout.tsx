@@ -11,7 +11,7 @@ export default function Layout() {
         <div className="tabbar-inner">
           <NavLink to="/" end>
             <MapIcon />
-            Карты
+            Карта
           </NavLink>
           <NavLink to="/inbox">
             <InboxIcon />
