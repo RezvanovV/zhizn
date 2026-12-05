@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
-import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
 import { plural, platformLabel, typeLabel } from '../lib/format';
 import type { CardWithSource } from '../lib/types';
@@ -87,9 +86,6 @@ export default function Base() {
               <AddArea onAdded={reload} />
             </>
           )}
-          <button className="btn ghost" onClick={() => confirm('Выйти из аккаунта на этом устройстве?') && supabase.auth.signOut()}>
-            Выйти
-          </button>
         </>
       )}
     </main>
@@ -116,7 +112,7 @@ function SearchResults({ results }: { results: CardWithSource[] }) {
   );
 }
 
-function AddArea({ onAdded }: { onAdded: () => void }) {
+export function AddArea({ onAdded }: { onAdded: () => void }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [color, setColor] = useState(AREA_COLORS[0]);

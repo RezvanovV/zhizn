@@ -203,6 +203,23 @@ select.input { appearance: none; background: #fff url("data:image/svg+xml,%3Csvg
 }
 .tabbar a.active { color: var(--accent); }
 
+.profile { gap: 20px; }
+.profile-panel { gap: 12px; }
+.profile-section { display: grid; gap: 10px; }
+.profile-identity { display: flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
+.profile-avatar {
+  display: grid; place-items: center; flex: 0 0 48px; height: 48px;
+  border-radius: 50%; background: #e6eeff; color: var(--accent); font-weight: 700;
+}
+.profile-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.profile-field { display: grid; gap: 5px; }
+.profile-field .input { min-width: 0; width: 100%; }
+.profile-email { overflow-wrap: anywhere; }
+.profile .profile-logout { color: #a12638; background: #fff; }
+@media (max-width: 360px) {
+  .profile-fields { grid-template-columns: 1fr; }
+}
+
 /* ---------- вход ---------- */
 .login { max-width: 400px; margin: 0 auto; min-height: 100dvh; padding: 24px 20px; display: flex; flex-direction: column; justify-content: center; gap: 14px; }
 .logo { width: 64px; height: 64px; border-radius: 18px; background: var(--accent); display: flex; align-items: center; justify-content: center; color: #fff; }

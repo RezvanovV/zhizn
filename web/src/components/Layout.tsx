@@ -1,8 +1,7 @@
 import { useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { CalendarIcon, InboxIcon, LayersIcon, SunIcon } from './Icons';
+import { CalendarIcon, InboxIcon, LayersIcon, ProfileIcon, SunIcon } from './Icons';
 
-/** Экраны с нижним меню: Сегодня · Входящие · База · Календарь */
 export default function Layout() {
   return (
     <>
@@ -25,6 +24,10 @@ export default function Layout() {
           <NavLink to="/calendar">
             <CalendarIcon />
             Календарь
+          </NavLink>
+          <NavLink to="/profile">
+            <ProfileIcon />
+            Профиль
           </NavLink>
         </div>
       </nav>

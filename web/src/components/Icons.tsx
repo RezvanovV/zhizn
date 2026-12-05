@@ -40,6 +40,13 @@ export const CalendarIcon = ({ size = 24 }: P) => (
   </svg>
 );
 
+export const ProfileIcon = ({ size = 24 }: P) => (
+  <svg {...base(size)}>
+    <circle cx="12" cy="8" r="3.5" />
+    <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
+  </svg>
+);
+
 export const SearchIcon = ({ size = 20 }: P) => (
   <svg {...base(size)}>
     <circle cx="11" cy="11" r="7" />

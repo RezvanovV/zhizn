@@ -12,6 +12,7 @@ import Base from './pages/Base';
 import Sphere from './pages/Sphere';
 import CardPage from './pages/CardPage';
 import Calendar from './pages/Calendar';
+import Profile from './pages/Profile';
 
 export default function App() {
   // undefined — ещё проверяем, вошёл ли пользователь
@@ -48,6 +49,7 @@ export default function App() {
           <Route path="base" element={<Base />} />
           <Route path="area/:id" element={<Sphere />} />
           <Route path="calendar" element={<Calendar />} />
+          <Route path="profile" element={<Profile key={session.user.id} user={session.user} />} />
         </Route>
         <Route path="review/:id" element={<><ScrollToTop /><Review /></>} />
         <Route path="card/:id" element={<><ScrollToTop /><CardPage /></>} />
