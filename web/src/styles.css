@@ -248,3 +248,7 @@ select.input { appearance: none; background: #fff url("data:image/svg+xml,%3Csvg
 .profile-avatar { background:var(--blue-soft); }
 .profile .profile-logout { color:var(--red); }
 .btn.primary, .day.today, .day.today b, .logo { color:var(--bg); }
+
+/* Select has its own background shorthand; explicitly use the active theme. */
+select.input { background-color: var(--surface); color: var(--text); appearance: auto; background-image: none; padding-right: 14px; }
+select.input option { background-color: var(--surface); color: var(--text); }
