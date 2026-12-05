@@ -5,7 +5,7 @@ import { expiredLink, recoveryFromLink, supabase } from './lib/supabase';
 import Layout, { ScrollToTop } from './components/Layout';
 import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
-import Today from './pages/Today';
+import Maps from './pages/Maps';
 import Inbox from './pages/Inbox';
 import Review from './pages/Review';
 import Base from './pages/Base';
@@ -44,7 +44,7 @@ export default function App() {
     <HashRouter>
       <Routes>
         <Route element={<Layout />}>
-          <Route index element={<Today />} />
+          <Route index element={<Maps />} />
           <Route path="inbox" element={<Inbox />} />
           <Route path="base" element={<Base />} />
           <Route path="area/:id" element={<Sphere />} />

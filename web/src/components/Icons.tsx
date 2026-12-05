@@ -65,3 +65,9 @@ export const PlayIcon = ({ size = 22 }: P) => (
     <path d="M8 5v14l11-7z" />
   </svg>
 );
+
+export const MapIcon = ({ size = 24 }: P) => (
+  <svg {...base(size)}>
+    <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15" />
+  </svg>
+);

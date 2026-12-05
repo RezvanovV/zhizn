@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { CalendarIcon, InboxIcon, LayersIcon, ProfileIcon, SunIcon } from './Icons';
+import { CalendarIcon, InboxIcon, LayersIcon, ProfileIcon, MapIcon } from './Icons';
 
 export default function Layout() {
   return (
@@ -10,8 +10,8 @@ export default function Layout() {
       <nav className="tabbar" aria-label="Основное меню">
         <div className="tabbar-inner">
           <NavLink to="/" end>
-            <SunIcon />
-            Сегодня
+            <MapIcon />
+            Карты
           </NavLink>
           <NavLink to="/inbox">
             <InboxIcon />
