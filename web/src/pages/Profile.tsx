@@ -13,6 +13,12 @@ type Action = 'name' | 'password' | 'logout';
 export default function Profile({ user }: { user: User }) {
   const savedFirstName = typeof user.user_metadata.first_name === 'string' ? user.user_metadata.first_name : '';
   const savedLastName = typeof user.user_metadata.last_name === 'string' ? user.user_metadata.last_name : '';
+  const [theme, setTheme] = useState(() => localStorage.getItem('zhizn-theme') || 'system');
+  function changeTheme(value: string) {
+    setTheme(value);
+    localStorage.setItem('zhizn-theme', value);
+    document.documentElement.dataset.theme = value;
+  }
   const [firstName, setFirstName] = useState(savedFirstName);
   const [lastName, setLastName] = useState(savedLastName);
   const [editingName, setEditingName] = useState(false);
@@ -112,6 +118,16 @@ export default function Profile({ user }: { user: User }) {
         )}
       </section>
 
+      <details className="profile-settings list">
+        <summary className="row"><span className="row-title">Настройки</span><ChevronIcon /></summary>
+        <div className="profile-panel">
+          <label className="profile-field"><span className="label">Тема</span>
+            <select className="input" value={theme} onChange={e => changeTheme(e.target.value)}>
+              <option value="system">Системная</option><option value="light">Светлая</option><option value="dark">Тёмная</option>
+            </select>
+          </label>
+        </div>
+      </details>
       <details className="profile-settings list">
         <summary className="row">
           <span className="row-title">Настройки аккаунта</span>

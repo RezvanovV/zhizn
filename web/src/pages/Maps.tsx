@@ -30,18 +30,16 @@ const demoCounts = [1,3,7,12,15,40];
 export default function Maps() {
   const [selected, setSelected] = useState(0);
   const filled = growthOrder.flatMap((order,i) => order.slice(0,demoCounts[i]));
-  const [dark, setDark] = useState(false);
   const zone = zones[selected];
   const total = cells.filter(i => i === selected).length;
   const done = filled.filter(n => cells[n] === selected).length;
   return (
     <main className="screen">
-      <div className="head-row"><div className="head"><h1 className="h1">Карта</h1><span className="sub">Карта жизни · {filled.length} из 520 клеток</span></div>
-        <button className="chip outline" onClick={() => setDark(v => !v)} aria-label="Переключить тему">{dark ? '☀' : '☾'}</button></div>
-      <div className="card" style={{background: dark ? '#171D29' : 'var(--surface)', padding: 10}}>
+      <div className="head"><h1 className="h1">Карта</h1><span className="sub">Карта жизни · {filled.length} из 520 клеток</span></div>
+      <div className="card" style={{padding: 10}}>
         <svg viewBox="0 0 200 260" width="100%" role="group" aria-label="Интерактивная карта жизни">
           {cells.map((i,n) => <rect key={n} x={(n%20)*10+.6} y={Math.floor(n/20)*10+.6} width="8.8" height="8.8" rx="1.2" fill={zones[i].color} opacity={filled.includes(n) ? 1 : i===selected ? .48 : .22} style={{cursor:'pointer',transition:'opacity .25s'}} onClick={() => setSelected(i)} />)}
-          {zones.map((z,i) => <text key={z.name} x={z.x*10+5} y={z.y*10+5} textAnchor="middle" dominantBaseline="middle" fontSize="7" fontWeight="800" fill={dark ? '#fff' : '#18212c'} stroke={dark ? '#171D29' : '#fff'} strokeWidth="2" paintOrder="stroke" style={{pointerEvents:'none'}}>{z.name}</text>)}
+          {zones.map((z,i) => <text key={z.name} x={z.x*10+5} y={z.y*10+5} textAnchor="middle" dominantBaseline="middle" fontSize="7" fontWeight="800" fill="var(--text)" stroke="var(--surface)" strokeWidth="2" paintOrder="stroke" style={{pointerEvents:'none'}}>{z.name}</text>)}
         </svg>
       </div>
       <div className="card"><div className="card-row"><strong>{zone.name}</strong><span className="sub">{done} / {total}</span></div>

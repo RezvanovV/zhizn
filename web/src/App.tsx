@@ -14,6 +14,8 @@ import CardPage from './pages/CardPage';
 import Calendar from './pages/Calendar';
 import Profile from './pages/Profile';
 
+document.documentElement.dataset.theme = localStorage.getItem('zhizn-theme') || 'system';
+
 export default function App() {
   // undefined — ещё проверяем, вошёл ли пользователь
   const [session, setSession] = useState<Session | null | undefined>(undefined);
