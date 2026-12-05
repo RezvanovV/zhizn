@@ -14,6 +14,7 @@ export default function Profile({ user }: { user: User }) {
   const savedFirstName = typeof user.user_metadata.first_name === 'string' ? user.user_metadata.first_name : '';
   const savedLastName = typeof user.user_metadata.last_name === 'string' ? user.user_metadata.last_name : '';
   const [theme, setTheme] = useState(() => localStorage.getItem('zhizn-theme') || 'system');
+  const [panel,setPanel] = useState<'theme'|'trash'|null>(null);
   function changeTheme(value: string) {
     setTheme(value);
     localStorage.setItem('zhizn-theme', value);
@@ -121,11 +122,8 @@ export default function Profile({ user }: { user: User }) {
       <details className="profile-settings list">
         <summary className="row"><span className="row-title">Настройки</span><ChevronIcon /></summary>
         <div className="profile-panel">
-          <label className="profile-field"><span className="label">Тема</span>
-            <select className="input" value={theme} onChange={e => changeTheme(e.target.value)}>
-              <option value="system">Системная</option><option value="light">Светлая</option><option value="dark">Тёмная</option>
-            </select>
-          </label>
+          <button className="row" onClick={()=>setPanel('theme')}><span className="row-title">Тема</span><span className="sub">{theme==='dark'?'Тёмная':theme==='light'?'Светлая':'Системная'}</span><ChevronIcon/></button>
+          <button className="row" onClick={()=>setPanel('trash')}><span className="row-title">Корзина</span><ChevronIcon/></button>
         </div>
       </details>
       <details className="profile-settings list">
@@ -178,6 +176,16 @@ export default function Profile({ user }: { user: User }) {
         {pending === 'logout' ? 'Выхожу…' : 'Выйти из аккаунта'}
       </button>
       {message('logout')}
+      {panel && <SettingsSheet title={panel==='theme'?'Тема':'Корзина'} close={()=>setPanel(null)}>{panel==='theme'?<div className="list">{[['system','Системная'],['light','Светлая'],['dark','Тёмная']].map(([v,label])=><button key={v} className="row" onClick={()=>changeTheme(v)}><span className="row-title">{label}</span>{theme===v&&<span>✓</span>}</button>)}</div>:<TrashCards/>}</SettingsSheet>}
     </main>
   );
+}
+
+function SettingsSheet({title,close,children}:{title:string;close:()=>void;children:import('react').ReactNode}){
+ return <div role="dialog" aria-modal="true" aria-label={title} style={{position:'fixed',inset:0,zIndex:100,background:'rgba(0,0,0,.45)',display:'flex',justifyContent:'center',alignItems:'flex-end'}} onClick={close}><section onClick={e=>e.stopPropagation()} style={{background:'var(--bg)',color:'var(--text)',width:'100%',maxWidth:480,height:'94dvh',borderRadius:'24px 24px 0 0',padding:'16px 20px',overflowY:'auto'}}><div className="head-row"><h1 className="h1">{title}</h1><button className="chip" onClick={close}>Готово</button></div>{children}</section></div>;
+}
+function TrashCards(){
+ const {data,error,reload}=useLoad(()=>api.trashCards(),[]);
+ const [busy,B]=useState(''),[failure,F]=useState('');
+ return <>{error&&<ErrorBox error={error}/>} {!data&&!error&&<Loading/>}{failure&&<span className="error-text">{failure}</span>}{data?.length===0&&<div className="empty">Корзина пуста</div>}{data&&<div className="list">{data.map(c=><div className="row" key={c.id}><span className="row-title">{c.title}</span><button className="chip" disabled={!!busy} onClick={async()=>{B(c.id);F('');try{await api.restoreCard(c.id);reload();}catch(e){F(e instanceof Error?e.message:String(e));}finally{B('');}}}>Восстановить</button></div>)}</div>}</>;
 }

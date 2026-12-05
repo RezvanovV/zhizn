@@ -57,6 +57,8 @@ export const api = {
 
   addRecipe: (areaId: string, title: string, content: Card['content']) =>
     q<Card>(supabase.from('cards').insert({area_id:areaId,source_id:null,type:'recipe',title,content,status:'approved',approved_at:new Date().toISOString()}).select().single()),
+  trashCards: () => q<Card[]>(supabase.from('cards').select('*').eq('status','rejected').not('approved_at','is',null).order('created_at',{ascending:false})),
+  restoreCard: (id: string) => q(supabase.from('cards').update({status:'approved'}).eq('id',id).eq('status','rejected')),
   // ---------- карточки ----------
   cardsBySource: (sourceId: string) =>
     q<Card[]>(
