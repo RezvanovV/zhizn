@@ -55,6 +55,8 @@ export const api = {
 
   deleteSource: (id: string) => q(supabase.from('sources').delete().eq('id', id)),
 
+  addRecipe: (areaId: string, title: string, content: Card['content']) =>
+    q<Card>(supabase.from('cards').insert({area_id:areaId,source_id:null,type:'recipe',title,content,status:'approved',approved_at:new Date().toISOString()}).select().single()),
   // ---------- карточки ----------
   cardsBySource: (sourceId: string) =>
     q<Card[]>(

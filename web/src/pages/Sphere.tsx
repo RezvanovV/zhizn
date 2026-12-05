@@ -24,6 +24,7 @@ export default function Sphere() {
     const [area, cards] = await Promise.all([api.area(id), api.cardsByArea(id)]);
     return { area, cards };
   }, [id]);
+  const [adding, setAdding] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
 
   const cards = data?.cards ?? [];
@@ -75,6 +76,8 @@ export default function Sphere() {
             </span>
           </div>
 
+          {['питание','кулинария'].includes(data.area.name.toLowerCase()) && <button className="btn primary" onClick={()=>setAdding(true)}>+ Добавить рецепт</button>}
+          {adding && <RecipeForm areaId={id} close={()=>setAdding(false)} saved={()=>{setAdding(false);reload();}}/>}
           {cards.length > 0 && (
             <div className="chips">
               <Chip on={filter === 'all'} onClick={() => setFilter('all')}>
@@ -146,4 +149,18 @@ function KCard({ card: c }: { card: CardWithSource }) {
       </span>
     </Link>
   );
+}
+
+function RecipeForm({areaId,close,saved}:{areaId:string;close:()=>void;saved:()=>void}) {
+ const [title,T]=useState(''),[servings,S]=useState(''),[time,M]=useState(''),[items,I]=useState([{product:'',amount:'',unit:''}]),[steps,P]=useState(['']),[busy,B]=useState(false),[error,E]=useState('');
+ return <div role="dialog" aria-modal="true" style={{position:'fixed',inset:0,zIndex:100,background:'var(--bg)',overflowY:'auto'}}>
+ <form className="screen" style={{maxWidth:480,margin:'auto',paddingBottom:40}} onSubmit={async e=>{e.preventDefault();if(!title.trim())return;B(true);E('');try{await api.addRecipe(areaId,title.trim(),{servings:servings?Number(servings):undefined,time_min:time?Number(time):undefined,ingredients:items.filter(x=>x.product.trim()),steps:steps.map(x=>x.trim()).filter(Boolean)});saved();}catch(err){E(err instanceof Error?err.message:String(err));}finally{B(false);}}}>
+ <h1 className="h1">Новый рецепт</h1><button type="button" className="btn ghost" disabled={busy} onClick={close}>Отмена</button>
+ <label>Название<input className="input" required value={title} onChange={e=>T(e.target.value)}/></label>
+ <div className="grid2"><label>Порции<input className="input" type="number" min="1" value={servings} onChange={e=>S(e.target.value)}/></label><label>Время, мин<input className="input" type="number" min="1" value={time} onChange={e=>M(e.target.value)}/></label></div>
+ <h2 className="h2">Ингредиенты</h2>{items.map((x,i)=><div className="card" key={i}>{(['product','amount','unit'] as const).map((k,j)=><input key={k} className="input" placeholder={['Продукт','Количество','г, мл, шт.'][j]} value={x[k]} onChange={e=>I(v=>v.map((a,n)=>n===i?{...a,[k]:e.target.value}:a))}/>)}<button type="button" className="btn ghost small" onClick={()=>I(v=>v.filter((_,n)=>n!==i))}>Удалить</button></div>)}
+ <button type="button" className="btn" onClick={()=>I(v=>[...v,{product:'',amount:'',unit:''}])}>+ Ингредиент</button>
+ <h2 className="h2">Приготовление</h2>{steps.map((x,i)=><div className="card" key={i}><textarea className="input" placeholder={'Шаг '+(i+1)} value={x} onChange={e=>P(v=>v.map((a,n)=>n===i?e.target.value:a))}/><button type="button" className="btn ghost small" onClick={()=>P(v=>v.filter((_,n)=>n!==i))}>Удалить</button></div>)}
+ <button type="button" className="btn" onClick={()=>P(v=>[...v,''])}>+ Шаг</button>{error&&<span className="error-text">{error}</span>}<button className="btn primary" disabled={busy||!title.trim()}>{busy?'Сохранение…':'Сохранить рецепт'}</button>
+ </form></div>;
 }
