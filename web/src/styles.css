@@ -204,13 +204,25 @@ select.input { appearance: none; background: #fff url("data:image/svg+xml,%3Csvg
 .tabbar a.active { color: var(--accent); }
 
 .profile { gap: 20px; }
-.profile-panel { gap: 12px; }
+.profile-panel { display: grid; gap: 12px; }
 .profile-section { display: grid; gap: 10px; }
 .profile-identity { display: flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
+.profile-identity .h1 { font-size: 24px; }
 .profile-avatar {
-  display: grid; place-items: center; flex: 0 0 48px; height: 48px;
+  display: grid; place-items: center; flex: 0 0 40px; height: 40px;
   border-radius: 50%; background: #e6eeff; color: var(--accent); font-weight: 700;
 }
+.profile-settings summary { cursor: pointer; list-style: none; }
+.profile-settings summary::-webkit-details-marker { display: none; }
+.profile-settings[open] summary svg { transform: rotate(90deg); }
+.profile-settings > .profile-panel { padding: 8px 14px 14px; }
+.profile-text-button {
+  justify-self: start; padding: 8px 0; min-height: 44px; border: 0;
+  background: transparent; color: var(--accent); font: inherit; cursor: pointer;
+  text-align: left;
+}
+.profile-text-button:disabled { opacity: .6; cursor: default; }
+.profile-edit-actions { display: flex; justify-content: flex-end; gap: 16px; }
 .profile-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .profile-field { display: grid; gap: 5px; }
 .profile-field .input { min-width: 0; width: 100%; }

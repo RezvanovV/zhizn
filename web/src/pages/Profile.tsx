@@ -15,15 +15,17 @@ export default function Profile({ user }: { user: User }) {
   const savedLastName = typeof user.user_metadata.last_name === 'string' ? user.user_metadata.last_name : '';
   const [firstName, setFirstName] = useState(savedFirstName);
   const [lastName, setLastName] = useState(savedLastName);
+  const [editingName, setEditingName] = useState(false);
   const [pending, setPending] = useState<Action>();
   const [feedback, setFeedback] = useState<{ action: Action; text: string; error: boolean }>();
   const { data: areas, error: areasError, reload } = useLoad(() => api.areas(), [user.id]);
 
-  async function perform(action: Action, operation: () => Promise<string>) {
+  async function perform(action: Action, operation: () => Promise<string | void>) {
     setPending(action);
     setFeedback(undefined);
     try {
-      setFeedback({ action, text: await operation(), error: false });
+      const text = await operation();
+      if (text) setFeedback({ action, text, error: false });
     } catch (error) {
       const text = error instanceof Error ? error.message : String(error);
       setFeedback({ action, text, error: true });
@@ -40,8 +42,15 @@ export default function Profile({ user }: { user: User }) {
       if (error) throw new Error('Не удалось сохранить имя и фамилию. Попробуй ещё раз.');
       setFirstName(data.first_name);
       setLastName(data.last_name);
-      return 'Имя и фамилия сохранены.';
+      setEditingName(false);
     });
+  }
+
+  function editName() {
+    setFirstName(savedFirstName);
+    setLastName(savedLastName);
+    setFeedback(undefined);
+    setEditingName(true);
   }
 
   function changePassword(email: string) {
@@ -75,29 +84,10 @@ export default function Profile({ user }: { user: User }) {
 
   return (
     <main className="screen profile">
-      <h1 className="h1">Профиль</h1>
-      <form className="card profile-panel" onSubmit={saveName}>
-        <div className="profile-identity">
-          <span className="profile-avatar" aria-hidden="true">{initials || <ProfileIcon />}</span>
-          <h2 className="section-title">{fullName || 'Личные данные'}</h2>
-        </div>
-        <div className="profile-fields">
-          <label className="profile-field">
-            <span className="label">Имя</span>
-            <input className="input" autoComplete="given-name" maxLength={80}
-              value={firstName} disabled={pending === 'name'} onChange={event => setFirstName(event.target.value)} />
-          </label>
-          <label className="profile-field">
-            <span className="label">Фамилия</span>
-            <input className="input" autoComplete="family-name" maxLength={80}
-              value={lastName} disabled={pending === 'name'} onChange={event => setLastName(event.target.value)} />
-          </label>
-        </div>
-        {message('name')}
-        <button className="btn primary" disabled={Boolean(pending)}>
-          {pending === 'name' ? 'Сохраняю…' : 'Сохранить'}
-        </button>
-      </form>
+      <header className="profile-identity">
+        <span className="profile-avatar" aria-hidden="true">{initials || <ProfileIcon size={20} />}</span>
+        <h1 className="h1">{fullName || 'Профиль'}</h1>
+      </header>
 
       <section className="profile-section" aria-labelledby="profile-areas">
         <h2 className="section-title" id="profile-areas">Сферы</h2>
@@ -122,22 +112,51 @@ export default function Profile({ user }: { user: User }) {
         )}
       </section>
 
-      <section className="profile-section" aria-labelledby="profile-account">
-        <h2 className="section-title" id="profile-account">Настройки аккаунта</h2>
-        <div className="card profile-panel">
+      <details className="profile-settings list">
+        <summary className="row">
+          <span className="row-title">Настройки аккаунта</span>
+          <ChevronIcon />
+        </summary>
+        <div className="profile-panel">
+          {editingName ? (
+            <form className="profile-panel" onSubmit={saveName}>
+              <div className="profile-fields">
+                <label className="profile-field">
+                  <span className="label">Имя</span>
+                  <input className="input" autoComplete="given-name" maxLength={80} autoFocus
+                    value={firstName} disabled={pending === 'name'} onChange={event => setFirstName(event.target.value)} />
+                </label>
+                <label className="profile-field">
+                  <span className="label">Фамилия</span>
+                  <input className="input" autoComplete="family-name" maxLength={80}
+                    value={lastName} disabled={pending === 'name'} onChange={event => setLastName(event.target.value)} />
+                </label>
+              </div>
+              {message('name')}
+              <div className="profile-edit-actions">
+                <button type="button" className="profile-text-button" disabled={Boolean(pending)}
+                  onClick={() => { setEditingName(false); setFeedback(undefined); }}>Отмена</button>
+                <button className="profile-text-button" disabled={Boolean(pending)}>
+                  {pending === 'name' ? 'Сохраняю…' : 'Готово'}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <button type="button" className="profile-text-button" onClick={editName}>Изменить имя и фамилию</button>
+          )}
           <div className="profile-field">
             <span className="label">Почта</span>
             <span className="profile-email">{user.email || 'Почта не указана'}</span>
           </div>
           {user.email && (
-            <button type="button" className="btn ghost" disabled={Boolean(pending)}
+            <button type="button" className="profile-text-button" disabled={Boolean(pending)}
               onClick={() => user.email && changePassword(user.email)}>
               {pending === 'password' ? 'Отправляю…' : 'Сменить пароль'}
             </button>
           )}
           {message('password')}
         </div>
-      </section>
+      </details>
 
       <button type="button" className="btn profile-logout" disabled={Boolean(pending)} onClick={logout}>
         {pending === 'logout' ? 'Выхожу…' : 'Выйти из аккаунта'}
