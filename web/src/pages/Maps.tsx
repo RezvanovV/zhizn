@@ -17,9 +17,19 @@ const cells = Array.from({ length: 520 }, (_, n) => {
     .sort((a,b) => a.d-b.d)[0].i;
 });
 
+// Stable radial growth with a small deterministic variation.
+const growthOrder = zones.map((z, i) => {
+  const members = cells.flatMap((owner, n) => owner === i ? [n] : []);
+  const cx = members.reduce((s,n) => s+n%20,0)/members.length;
+  const cy = members.reduce((s,n) => s+Math.floor(n/20),0)/members.length;
+  const score = (n: number) => Math.hypot(n%20-cx,Math.floor(n/20)-cy) + .95*Math.sin(n*12.9898+i*78.233);
+  return members.sort((a,b) => score(a)-score(b));
+});
+const demoCounts = [1,3,7,12,15,40];
+
 export default function Maps() {
   const [selected, setSelected] = useState(0);
-  const [filled] = useState<number[]>([]);
+  const filled = growthOrder.flatMap((order,i) => order.slice(0,demoCounts[i]));
   const [dark, setDark] = useState(false);
   const zone = zones[selected];
   const total = cells.filter(i => i === selected).length;
@@ -36,7 +46,7 @@ export default function Maps() {
       </div>
       <div className="card"><div className="card-row"><strong>{zone.name}</strong><span className="sub">{done} / {total}</span></div>
         <div style={{height:7,background:'var(--grey-soft)',borderRadius:8,overflow:'hidden'}}><div style={{width:100*done/total+'%',height:'100%',background:zone.color,transition:'width .25s'}} /></div>
-        <span className="sub">Прогресс будет начисляться за выполненные действия</span>
+        <span className="sub">Демонстрационный прогресс · календарь пока не подключён</span>
       </div>
     </main>
   );
