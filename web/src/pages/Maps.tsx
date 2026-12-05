@@ -19,7 +19,7 @@ const cells = Array.from({ length: 520 }, (_, n) => {
 
 export default function Maps() {
   const [selected, setSelected] = useState(0);
-  const [filled, setFilled] = useState<number[]>([]);
+  const [filled] = useState<number[]>([]);
   const [dark, setDark] = useState(false);
   const zone = zones[selected];
   const total = cells.filter(i => i === selected).length;
@@ -36,8 +36,7 @@ export default function Maps() {
       </div>
       <div className="card"><div className="card-row"><strong>{zone.name}</strong><span className="sub">{done} / {total}</span></div>
         <div style={{height:7,background:'var(--grey-soft)',borderRadius:8,overflow:'hidden'}}><div style={{width:100*done/total+'%',height:'100%',background:zone.color,transition:'width .25s'}} /></div>
-        <button className="chip accent on" disabled={done===total} onClick={() => setFilled(prev => {const n=cells.findIndex((i,n) => i===selected && !prev.includes(n));return n<0 ? prev : [...prev,n];})}>+ Отметить действие</button>
-        <span className="sub">Тестовый прогресс · не сохраняется после обновления</span>
+        <span className="sub">Прогресс будет начисляться за выполненные действия</span>
       </div>
     </main>
   );
