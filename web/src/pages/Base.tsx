@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad } from '../lib/useLoad';
@@ -112,67 +112,52 @@ function SearchResults({ results }: { results: CardWithSource[] }) {
   );
 }
 
+const catalog = [
+  ['Здоровье и образ жизни','Питание','Здоровье','Сон','Психология','Уход за собой','Медитация'],
+  ['Спорт','Фитнес','Бег','Велоспорт','Плавание','Баскетбол','Футбол','Теннис','Йога','Единоборства','Туризм'],
+  ['Работа и развитие','Работа','Бизнес','Маркетинг','Продажи','Финансы','ИИ и код','Дизайн','Управление проектами','Карьера'],
+  ['Обучение','Чтение','Иностранные языки','История','Наука','Математика','Самообразование'],
+  ['Творчество','Музыка','Рисование','Фотография','Видеосъёмка','Писательство','Рукоделие'],
+  ['Дом и повседневность','Кулинария','Ремонт','Дом и быт','Садоводство','Автомобили','Питомцы'],
+  ['Досуг и отношения','Путешествия','Игры','Кино','Семья','Отношения','Общение','Волонтёрство'],
+];
+
 export function AddArea({ onAdded }: { onAdded: () => void }) {
   const [open, setOpen] = useState(false);
-  const [name, setName] = useState('');
-  const [color, setColor] = useState(AREA_COLORS[0]);
-  const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!name.trim()) return;
-    setBusy(true);
-    setError('');
-    try {
-      await api.addArea(name, color);
-      setName('');
-      setOpen(false);
-      onAdded();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      setError(msg.includes('duplicate') ? 'Такая сфера уже есть' : msg);
-    } finally {
-      setBusy(false);
-    }
+  const {data: existing, reload} = useLoad(() => api.areas(), [open]);
+  useEffect(() => {
+    if (!open) return;
+    const old = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = old; };
+  }, [open]);
+  async function add(name: string, color: string) {
+    setBusy(name); setError('');
+    try { await api.addArea(name,color); reload(); onAdded(); }
+    catch(err) { setError(err instanceof Error ? err.message : String(err)); }
+    finally { setBusy(''); }
   }
-
-  if (!open)
-    return (
-      <button
-        className="btn"
-        style={{ border: '1px dashed #A9AEB7', background: 'transparent', color: 'var(--muted-2)', height: 48, fontSize: 14, fontWeight: 600 }}
-        onClick={() => setOpen(true)}
-      >
-        + Добавить сферу
-      </button>
-    );
-
-  return (
-    <form className="card" onSubmit={submit} style={{ gap: 12 }}>
-      <span className="label">Новая сфера</span>
-      <input className="input" autoFocus placeholder="Например, Финансы" value={name} onChange={(e) => setName(e.target.value)} />
-      <div className="palette" role="radiogroup" aria-label="Цвет">
-        {AREA_COLORS.map((c) => (
-          <button
-            key={c}
-            type="button"
-            className={color === c ? 'on' : ''}
-            style={{ background: c }}
-            aria-label={`Цвет ${c}`}
-            onClick={() => setColor(c)}
-          />
-        ))}
-      </div>
-      {error && <span className="error-text">{error}</span>}
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button className="btn primary small" disabled={busy || !name.trim()}>
-          Добавить
-        </button>
-        <button type="button" className="btn ghost small" onClick={() => setOpen(false)}>
-          Отмена
-        </button>
-      </div>
-    </form>
-  );
+  return <>
+    <button className="btn secondary" onClick={() => {setQuery('');setError('');setOpen(true);}}>+ Добавить сферу</button>
+    {open && <div role="dialog" aria-modal="true" aria-label="Каталог сфер" style={{position:'fixed',inset:0,zIndex:100,background:'rgba(0,0,0,.45)',display:'flex',justifyContent:'center',alignItems:'flex-end'}} onClick={() => !busy && setOpen(false)}>
+      <section onClick={e => e.stopPropagation()} style={{background:'var(--bg)',color:'var(--text)',width:'100%',maxWidth:480,height:'94dvh',borderRadius:'24px 24px 0 0',display:'flex',flexDirection:'column',padding:'12px 20px 0',gap:12}}>
+        <div style={{width:36,height:4,borderRadius:4,background:'var(--border)',alignSelf:'center'}} />
+        <div className="head-row"><h2 className="h2">Добавить сферу</h2><button className="chip" disabled={!!busy} onClick={() => setOpen(false)}>Готово</button></div>
+        <div className="search"><SearchIcon size={18}/><input type="search" placeholder="Поиск сфер" value={query} onChange={e => setQuery(e.target.value)}/></div>
+        {error && <span className="error-text" role="alert">{error}</span>}
+        <div style={{overflowY:'auto',flex:1,paddingBottom:'calc(env(safe-area-inset-bottom) + 24px)'}}>
+          {catalog.map(([group,...names],i) => {
+            const matches = names.filter(n => (n+' '+group).toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru')));
+            return matches.length ? <section key={group} style={{marginBottom:18}}><h3 className="section-title" style={{margin:'8px 0'}}>{group}</h3><div className="list">{matches.map(name => {
+              const added = existing?.some(a => a.name.toLocaleLowerCase('ru')===name.toLocaleLowerCase('ru'));
+              return <div className="row" key={name}><span className="swatch" style={{background:AREA_COLORS[i%AREA_COLORS.length]}}/><span className="row-title">{name}</span><button className="chip outline" disabled={!!busy || !!added || !existing} onClick={() => void add(name,AREA_COLORS[i%AREA_COLORS.length])}>{added ? '✓' : busy===name ? '…' : '+'}</button></div>;
+            })}</div></section> : null;
+          })}
+        </div>
+      </section>
+    </div>}
+  </>;
 }
