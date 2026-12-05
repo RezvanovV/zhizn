@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, type FormEvent } from 'react';
-import { createPortal } from 'react-dom';
 import type { User } from '@supabase/supabase-js';
 import { Link } from 'react-router-dom';
 import { ChevronIcon, ProfileIcon } from '../components/Icons';
@@ -10,14 +9,25 @@ import { useLoad } from '../lib/useLoad';
 import { AddArea } from './Base';
 
 type Action = 'name' | 'password' | 'logout';
+type SettingsPanel = 'settings' | 'theme' | 'trash';
+
+const themes = [
+  { value: 'system', label: 'Системная', description: 'Как на устройстве' },
+  { value: 'light', label: 'Светлая' },
+  { value: 'dark', label: 'Тёмная' },
+] as const;
+type Theme = typeof themes[number]['value'];
 
 export default function Profile({ user }: { user: User }) {
   const savedFirstName = typeof user.user_metadata.first_name === 'string' ? user.user_metadata.first_name : '';
   const savedLastName = typeof user.user_metadata.last_name === 'string' ? user.user_metadata.last_name : '';
-  const [theme, setTheme] = useState(() => localStorage.getItem('zhizn-theme') || 'system');
-  const [panel,setPanel] = useState<'settings'|'theme'|'trash'|null>(null);
-  useEffect(()=>{if(!panel)return; const previous=document.body.style.overflow; document.body.style.overflow='hidden'; const key=(e:KeyboardEvent)=>{if(e.key==='Escape')setPanel(panel==='settings'?null:'settings');}; window.addEventListener('keydown',key); return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',key);};},[panel]);
-  function changeTheme(value: string) {
+  const [theme, setTheme] = useState<Theme>(() => {
+    const saved = localStorage.getItem('zhizn-theme');
+    return themes.find(option => option.value === saved)?.value ?? 'system';
+  });
+  const [panel, setPanel] = useState<SettingsPanel | null>(null);
+
+  function changeTheme(value: Theme) {
     setTheme(value);
     localStorage.setItem('zhizn-theme', value);
     document.documentElement.dataset.theme = value;
@@ -121,7 +131,13 @@ export default function Profile({ user }: { user: User }) {
         )}
       </section>
 
-      <div className="list"><button type="button" className="row" style={{width:'100%',border:0,background:'transparent',color:'inherit',textAlign:'left'}} onClick={()=>setPanel('settings')}><span className="row-title">Настройки</span><ChevronIcon/></button></div>
+      <div className="settings-group">
+        <button type="button" className="settings-row" aria-haspopup="dialog" onClick={() => setPanel('settings')}>
+          <span className="settings-icon"><SettingsIcon kind="settings" /></span>
+          <span className="settings-row-title">Настройки</span>
+          <ChevronIcon size={16} />
+        </button>
+      </div>
       <details className="profile-settings list">
         <summary className="row">
           <span className="row-title">Настройки аккаунта</span>
@@ -172,41 +188,179 @@ export default function Profile({ user }: { user: User }) {
         {pending === 'logout' ? 'Выхожу…' : 'Выйти из аккаунта'}
       </button>
       {message('logout')}
-      {panel && createPortal(<>
-        <style>{`
-          @keyframes settings-in { from { transform:translateX(100%); } to { transform:translateX(0); } }
-          @keyframes sheet-in { from { transform:translateY(100%); } to { transform:translateY(0); } }
-          .ios-settings-row { appearance:none; display:flex; align-items:center; gap:14px; width:100%; min-height:58px; padding:12px 16px; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
-          .ios-settings-row + .ios-settings-row { border-top:1px solid color-mix(in srgb,currentColor 10%,transparent); }
-          .ios-settings-row:active { background:color-mix(in srgb,currentColor 7%,transparent); }
-          .ios-settings-group { border-radius:16px; overflow:hidden; background:color-mix(in srgb,currentColor 5%,var(--bg)); }
-          @media(prefers-reduced-motion:reduce){ .ios-settings-page,.ios-settings-sheet { animation:none!important; } }
-        `}</style>
-        <section className="ios-settings-page" role="dialog" aria-modal={panel==='settings'} aria-label="Настройки" style={{position:'fixed',inset:0,zIndex:100,background:'var(--bg)',color:'var(--text)',overflowY:'auto',animation:'settings-in .28s ease-out',padding:'max(16px, env(safe-area-inset-top)) 20px 24px'}}>
-          <div style={{maxWidth:480,margin:'auto'}}>
-            <button className="profile-text-button" onClick={()=>setPanel(null)} style={{padding:'10px 0',display:'flex',alignItems:'center',gap:6}}><span aria-hidden="true" style={{transform:'rotate(180deg)',display:'inline-flex'}}><ChevronIcon/></span>Профиль</button>
-            <h1 className="h1" style={{margin:'20px 0'}}>Настройки</h1>
-            <div className="ios-settings-group">
-              <button className="ios-settings-row" onClick={()=>setPanel('theme')}><SettingsIcon kind="theme"/><span style={{flex:1}}>Тема</span><span className="sub">{theme==='dark'?'Тёмная':theme==='light'?'Светлая':'Системная'}</span></button>
-              <button className="ios-settings-row" onClick={()=>setPanel('trash')}><SettingsIcon kind="trash"/><span>Корзина</span></button>
-            </div>
-          </div>
-        </section>
-        {panel!=='settings' && <SettingsSheet title={panel==='theme'?'Тема':'Корзина'} close={()=>setPanel('settings')}>{panel==='theme'?<div className="ios-settings-group">{[['system','Системная'],['light','Светлая'],['dark','Тёмная']].map(([v,label])=><button key={v} className="ios-settings-row" onClick={()=>changeTheme(v)}><span style={{flex:1}}>{label}</span>{theme===v&&<span>✓</span>}</button>)}</div>:<TrashCards/>}</SettingsSheet>}
-      </>,document.body)}
+      <SettingsDialog panel={panel} setPanel={setPanel} theme={theme} changeTheme={changeTheme} />
     </main>
   );
 }
 
-function SettingsIcon({kind}:{kind:'theme'|'trash'}){
- return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{kind==='theme'?<><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></>:<><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></>}</svg>;
+function SettingsDialog({ panel, setPanel, theme, changeTheme }: {
+  panel: SettingsPanel | null;
+  setPanel: (panel: SettingsPanel | null) => void;
+  theme: Theme;
+  changeTheme: (theme: Theme) => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const swipeStart = useRef<number | null>(null);
+  const open = panel !== null;
+  const title = panel === 'theme' ? 'Тема' : panel === 'trash' ? 'Корзина' : 'Настройки';
+  const themeLabel = themes.find(option => option.value === theme)?.label;
+  const close = () => setPanel(panel === 'settings' ? null : 'settings');
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+    dialog.showModal();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      dialog.close();
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (panel) {
+      if (dialogRef.current) dialogRef.current.scrollTop = 0;
+      closeRef.current?.focus();
+    }
+  }, [panel]);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className={`settings-dialog settings-dialog-${panel ?? 'settings'}`}
+      aria-labelledby="settings-dialog-title"
+      onCancel={event => {
+        event.preventDefault();
+        close();
+      }}
+      onClick={event => {
+        if (event.target === event.currentTarget && panel !== 'settings') close();
+      }}
+    >
+      {panel && (
+        <div className="settings-dialog-content">
+          <header className="settings-dialog-header">
+            {panel !== 'settings' && (
+              <div
+                className="settings-grabber"
+                aria-hidden="true"
+                onTouchStart={event => { swipeStart.current = event.touches[0].clientY; }}
+                onTouchEnd={event => {
+                  const start = swipeStart.current;
+                  swipeStart.current = null;
+                  if (start !== null && event.changedTouches[0].clientY - start > 65) close();
+                }}
+                onTouchCancel={() => { swipeStart.current = null; }}
+              />
+            )}
+            {panel === 'settings' ? (
+              <button ref={closeRef} type="button" className="settings-close settings-back" onClick={close}>
+                <ChevronIcon size={18} /> Профиль
+              </button>
+            ) : (
+              <button ref={closeRef} type="button" className="settings-close" onClick={close}>Готово</button>
+            )}
+            <h2 id="settings-dialog-title">{title}</h2>
+          </header>
+
+          {panel === 'settings' && (
+            <div className="settings-group">
+              <button type="button" className="settings-row" onClick={() => setPanel('theme')}>
+                <span className="settings-icon"><SettingsIcon kind="theme" /></span>
+                <span className="settings-row-title">Тема</span>
+                <span className="settings-value">{themeLabel}</span>
+                <ChevronIcon size={16} />
+              </button>
+              <button type="button" className="settings-row" onClick={() => setPanel('trash')}>
+                <span className="settings-icon settings-icon-muted"><SettingsIcon kind="trash" /></span>
+                <span className="settings-row-title">Корзина</span>
+                <ChevronIcon size={16} />
+              </button>
+            </div>
+          )}
+
+          {panel === 'theme' && (
+            <div className="settings-group" role="group" aria-labelledby="settings-dialog-title">
+              {themes.map(option => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className="settings-row"
+                  aria-pressed={option.value === theme}
+                  onClick={() => changeTheme(option.value)}
+                >
+                  <span className="settings-row-title">
+                    {option.label}
+                    {'description' in option && <small>{option.description}</small>}
+                  </span>
+                  {option.value === theme && <span className="settings-check" aria-hidden="true">✓</span>}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {panel === 'trash' && <TrashCards />}
+        </div>
+      )}
+    </dialog>
+  );
 }
-function SettingsSheet({title,close,children}:{title:string;close:()=>void;children:import('react').ReactNode}){
- const start=useRef(0);
- return <div role="dialog" aria-modal="true" aria-label={title} style={{position:'fixed',inset:0,zIndex:110,background:'rgba(0,0,0,.38)',display:'flex',justifyContent:'center',alignItems:'flex-end'}} onClick={close}><section className="ios-settings-sheet" onClick={e=>e.stopPropagation()} style={{background:'var(--bg)',color:'var(--text)',width:'100%',maxWidth:520,height:'78dvh',borderRadius:'26px 26px 0 0',padding:'0 20px max(20px, env(safe-area-inset-bottom))',overflowY:'auto',boxSizing:'border-box',animation:'sheet-in .3s ease-out'}}><div onTouchStart={e=>{start.current=e.touches[0].clientY;}} onTouchEnd={e=>{if(e.changedTouches[0].clientY-start.current>65)close();}} style={{padding:'10px 0 18px',touchAction:'none'}}><div aria-hidden="true" style={{width:36,height:5,borderRadius:5,background:'currentColor',opacity:.25,margin:'0 auto 20px'}}/><div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}><h1 className="h1">{title}</h1><button className="profile-text-button" onClick={close}>Готово</button></div></div>{children}</section></div>;
+
+function SettingsIcon({ kind }: { kind: SettingsPanel }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {kind === 'settings' && <path d="M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4" />}
+      {kind === 'theme' && <><circle cx="12" cy="12" r="9" /><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" /></>}
+      {kind === 'trash' && <path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6" />}
+    </svg>
+  );
 }
-function TrashCards(){
- const {data,error,reload}=useLoad(()=>api.trashCards(),[]);
- const [busy,B]=useState(''),[failure,F]=useState('');
- return <>{error&&<ErrorBox error={error}/>} {!data&&!error&&<Loading/>}{failure&&<span className="error-text">{failure}</span>}{data?.length===0&&<div className="empty">Корзина пуста</div>}{data&&<div className="list">{data.map(c=><div className="row" key={c.id}><span className="row-title">{c.title}</span><button className="chip" disabled={!!busy} onClick={async()=>{B(c.id);F('');try{await api.restoreCard(c.id);reload();}catch(e){F(e instanceof Error?e.message:String(e));}finally{B('');}}}>Восстановить</button></div>)}</div>}</>;
+
+function TrashCards() {
+  const { data, error, reload } = useLoad(() => api.trashCards(), []);
+  const [restoring, setRestoring] = useState('');
+  const [failure, setFailure] = useState('');
+
+  async function restore(id: string) {
+    setRestoring(id);
+    setFailure('');
+    try {
+      await api.restoreCard(id);
+      reload();
+    } catch (error) {
+      setFailure(error instanceof Error ? error.message : String(error));
+    } finally {
+      setRestoring('');
+    }
+  }
+
+  return (
+    <>
+      {error && <ErrorBox error={error} />}
+      {!data && !error && <Loading />}
+      {failure && <p className="error-text" role="alert">{failure}</p>}
+      {data?.length === 0 && (
+        <div className="settings-empty">
+          <span className="settings-icon settings-icon-muted"><SettingsIcon kind="trash" /></span>
+          <strong>Корзина пуста</strong>
+          <span>Здесь появятся карточки, удалённые из базы.</span>
+        </div>
+      )}
+      {!!data?.length && (
+        <ul className="settings-group settings-trash-list">
+          {data.map(card => (
+            <li className="settings-row" key={card.id}>
+              <span className="settings-row-title">{card.title}</span>
+              <button type="button" className="settings-close" disabled={!!restoring} onClick={() => void restore(card.id)}>
+                {restoring === card.id ? 'Восстанавливаю…' : 'Восстановить'}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
 }
