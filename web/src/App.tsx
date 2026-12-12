@@ -13,6 +13,7 @@ import Sphere from './pages/Sphere';
 import CardPage from './pages/CardPage';
 import Calendar from './pages/Calendar';
 import Profile from './pages/Profile';
+import Settings, { Account } from './pages/Settings';
 
 document.documentElement.dataset.theme = localStorage.getItem('zhizn-theme') || 'system';
 
@@ -53,6 +54,8 @@ export default function App() {
           <Route path="calendar" element={<Calendar />} />
           <Route path="profile" element={<Profile key={session.user.id} user={session.user} />} />
         </Route>
+        <Route path="profile/settings" element={<><ScrollToTop /><Settings /></>} />
+        <Route path="profile/settings/account" element={<><ScrollToTop /><Account user={session.user} /></>} />
         <Route path="review/:id" element={<><ScrollToTop /><Review /></>} />
         <Route path="card/:id" element={<><ScrollToTop /><CardPage /></>} />
         <Route path="*" element={<Navigate to="/" replace />} />

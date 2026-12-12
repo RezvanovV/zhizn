@@ -4,6 +4,7 @@ import { detectPlatform } from './format';
 import type { ActionStatus, Area, CalendarEvent, Card, CardWithSource, Source, SourceWithCards, WorkerReport } from './types';
 
 type Res = { data: unknown; error: { message: string } | null };
+type ReviewApproval = { id: string; areaId: string; type: Card['type'] };
 
 async function q<T>(p: PromiseLike<Res>): Promise<T> {
   const { data, error } = await p;
@@ -82,16 +83,27 @@ export const api = {
 
   card: (id: string) => q<CardWithSource>(supabase.from('cards').select(CARD_WITH_SOURCE).eq('id', id).single()),
 
-  /** Подтвердить отмеченные карточки в выбранную сферу, остальные — отклонить */
-  reviewCards: async (approveIds: string[], rejectIds: string[], areaId: string) => {
-    if (approveIds.length)
+  reviewCards: async (approvals: ReviewApproval[], rejectIds: string[]) => {
+    const groups = new Map<string, { area_id: string; type: Card['type']; ids: string[] }>();
+    for (const { id, areaId, type } of approvals) {
+      const key = `${areaId}:${type}`;
+      const group = groups.get(key) ?? { area_id: areaId, type, ids: [] };
+      group.ids.push(id);
+      groups.set(key, group);
+    }
+    const approved_at = new Date().toISOString();
+    for (const { ids, ...fields } of groups.values()) {
       await q(
         supabase
           .from('cards')
-          .update({ status: 'approved', area_id: areaId, approved_at: new Date().toISOString() })
-          .in('id', approveIds),
+          .update({ ...fields, status: 'approved', approved_at })
+          .eq('status', 'draft')
+          .in('id', ids),
       );
-    if (rejectIds.length) await q(supabase.from('cards').update({ status: 'rejected' }).in('id', rejectIds));
+    }
+    if (rejectIds.length) {
+      await q(supabase.from('cards').update({ status: 'rejected' }).eq('status', 'draft').in('id', rejectIds));
+    }
   },
 
   setAction: (id: string, action: ActionStatus) =>
