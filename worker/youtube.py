@@ -16,6 +16,7 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 from uuid import NAMESPACE_URL, uuid5
 
+from monitor import Monitor
 from session import Session, sign_in_window
 
 
@@ -76,7 +77,7 @@ def run(args, *, timeout, input_text=None, env=None, cwd=None):
     return result.stdout
 
 
-def download(url, folder, config):
+def download(url, folder, config, stage=None):
     ffmpeg_bin = Path(config["ffmpeg_bin"])
     args = [
         TOOLS / "yt-dlp.exe", "--ignore-config", "--no-playlist", "--no-progress",
@@ -93,6 +94,8 @@ def download(url, folder, config):
     media = next((p for p in folder.glob("source.*") if p.suffix not in {".part", ".ytdl"}), None)
     if media is None:
         raise RuntimeError("YouTube не вернул аудиофайл.")
+    if stage:
+        stage("audio", meta.get("title"))
     wav = folder / "audio.wav"
     run([ffmpeg_bin / "ffmpeg.exe", "-nostdin", "-v", "error", "-i", media,
          "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", wav], timeout=300)
@@ -274,12 +277,16 @@ def finish(session, job, payload):
                   processed_at=datetime.now(timezone.utc).isoformat())
 
 
-def process(config, url, progress):
+def process(config, url, progress, stage=None):
     with tempfile.TemporaryDirectory(prefix="youtube-", dir=ROOT / "work") as directory:
         folder = Path(directory)
-        meta, wav = download(youtube_url(url), folder, config)
+        meta, wav = download(youtube_url(url), folder, config, stage)
+        if stage:
+            stage("transcribe")
         progress(35, "Распознаю звук")
         segments = transcribe(wav, folder)
+        if stage:
+            stage("summarize")
         progress(75, "Готовлю выводы по всему видео")
         transcript, cards = summarize(segments, config, folder)
     return dict(title=meta.get("title"), author=meta.get("uploader"),
@@ -287,10 +294,11 @@ def process(config, url, progress):
                 transcript=transcript, cards=cards, model="Qwen3-4B-Instruct")
 
 
-def work_once(config, session):
+def work_once(config, session, monitor):
     job = claim(session)
     if not job:
         return False
+    monitor.begin(job["id"])
     print(f"Получено задание {job['id']}", flush=True)
 
     def progress(percent, step):
@@ -298,15 +306,18 @@ def work_once(config, session):
         source_update(session, job, progress=percent, step=step)
 
     try:
-        payload = process(config, job["url"], progress)
+        payload = process(config, job["url"], progress, monitor.stage)
+        monitor.stage("save")
+        finish(session, job, payload)
     except Exception as error:
         print(str(error), flush=True)
         message = str(error) if isinstance(error, ValueError) and not isinstance(error, json.JSONDecodeError) else (
             "Обработка не завершилась. Подробности в журнале обработчика на ПК."
         )
+        monitor.end(message)
         source_update(session, job, status="error", step=None, error=message)
     else:
-        finish(session, job, payload)
+        monitor.end()
         print(f"Готово: {job['id']}", flush=True)
     return True
 
@@ -333,18 +344,19 @@ def main():
         return
     if not session.file_path.is_file():
         raise SystemExit("Сначала выполни вход: python worker/youtube.py --sign-in")
-    while True:
-        try:
-            processed = work_once(config, session)
-        except Exception as error:
-            print(f"Очередь временно недоступна: {error}", flush=True)
+    with Monitor(session, TOOLS / "monitor-python") as monitor:
+        while True:
+            try:
+                processed = work_once(config, session, monitor)
+            except Exception as error:
+                print(f"Очередь временно недоступна: {error}", flush=True)
+                if args.once:
+                    raise
+                processed = False
             if args.once:
-                raise
-            processed = False
-        if args.once:
-            return
-        if not processed:
-            time.sleep(20)
+                return
+            if not processed:
+                time.sleep(20)
 
 
 if __name__ == "__main__":

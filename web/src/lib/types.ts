@@ -79,6 +79,25 @@ export type SourceBrief = Pick<Source, 'url' | 'platform' | 'title' | 'created_a
 export type CardWithSource = Card & { sources: SourceBrief | null };
 export type SourceWithCards = Omit<Source, 'transcript'> & { cards: Pick<Card, 'id' | 'type' | 'status'>[] };
 
+export interface WorkerSample {
+  cpu: number | null;
+  ram_mib: number | null;
+  gpu: number | null;
+  vram_mib: number | null;
+}
+
+export interface WorkerReport {
+  updated_at: string;
+  snapshot: {
+    status: 'idle' | 'working' | 'done' | 'error';
+    source_id: string | null;
+    title: string | null;
+    error?: string | null;
+    stages: { name: string; status: 'working' | 'done' | 'error'; seconds: number }[];
+    samples: WorkerSample[];
+  };
+}
+
 export interface CalendarEvent {
   id: string;
   card_id: string | null;

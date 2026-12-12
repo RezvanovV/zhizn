@@ -5,6 +5,7 @@ import { useLoad } from '../lib/useLoad';
 import { countByType, fmtTime, isUrl, platformColor, platformLabel, shortUrl, timeAgo } from '../lib/format';
 import type { SourceWithCards } from '../lib/types';
 import { ErrorBox, Loading } from '../components/Status';
+import WorkerMonitor from '../components/WorkerMonitor';
 
 type Filter = 'all' | 'review' | 'queue';
 
@@ -70,6 +71,8 @@ export default function Inbox() {
         </button>
       </form>
       {addError && <span className="error-text">{addError}</span>}
+
+      <WorkerMonitor />
 
       <div className="chips">
         <button className={`chip ${filter === 'all' ? 'on' : ''}`} onClick={() => setFilter('all')}>

@@ -5,6 +5,7 @@ from ctypes import wintypes
 import json
 import os
 from pathlib import Path
+from threading import Lock
 import time
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -42,6 +43,7 @@ class Session:
         self.config = config
         self.file_path = Path(file_path)
         self.token = None
+        self.lock = Lock()
 
     def request(self, route, *, method="GET", query=None, data=None, headers=None):
         url = self.config["supabase_url"] + route
@@ -70,13 +72,14 @@ class Session:
                   query={"grant_type": "password"}, data={"email": email, "password": password}))
 
     def access_token(self):
-        if self.token is None:
-            self.token = json.loads(dpapi(self.file_path.read_bytes(), decrypt=True))
-        if self.token["expires_at"] < time.time() + 90:
-            self.save(self.request("/auth/v1/token", method="POST",
-                      query={"grant_type": "refresh_token"},
-                      data={"refresh_token": self.token["refresh_token"]}))
-        return self.token["access_token"]
+        with self.lock:
+            if self.token is None:
+                self.token = json.loads(dpapi(self.file_path.read_bytes(), decrypt=True))
+            if self.token["expires_at"] < time.time() + 90:
+                self.save(self.request("/auth/v1/token", method="POST",
+                          query={"grant_type": "refresh_token"},
+                          data={"refresh_token": self.token["refresh_token"]}))
+            return self.token["access_token"]
 
     def table(self, name, *, method="GET", query=None, data=None, prefer=None):
         headers = {"Authorization": f"Bearer {self.access_token()}"}

@@ -1,7 +1,7 @@
 // Все обращения к базе — в одном месте. Страницы зовут только эти функции.
 import { supabase } from './supabase';
 import { detectPlatform } from './format';
-import type { ActionStatus, Area, CalendarEvent, Card, CardWithSource, Source, SourceWithCards } from './types';
+import type { ActionStatus, Area, CalendarEvent, Card, CardWithSource, Source, SourceWithCards, WorkerReport } from './types';
 
 type Res = { data: unknown; error: { message: string } | null };
 
@@ -48,6 +48,9 @@ export const api = {
     ),
 
   source: (id: string) => q<Source>(supabase.from('sources').select('*').eq('id', id).single()),
+
+  workerMonitor: () => q<WorkerReport | null>(supabase.from('processing_monitor')
+    .select('updated_at,snapshot').maybeSingle()),
 
   addSource: (url: string) =>
     q<Source>(supabase.from('sources').insert({ url: url.trim(), platform: detectPlatform(url) }).select().single()),
