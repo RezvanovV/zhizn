@@ -99,7 +99,19 @@ export default function Review() {
             <details className="card">
               <summary className="card-title">Расшифровка</summary>
               <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                {data.source.transcript}
+                {data.source.transcript.split('\n').map((line, index) => {
+                  const timing = line.match(/^\[(\d{2}):(\d{2}):(\d{2})\]\s*(.*)$/);
+                  if (!timing) return <div key={index}>{line}</div>;
+                  const [, hours, minutes, seconds, text] = timing;
+                  const start = Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds);
+                  return (
+                    <div key={index}>
+                      <a className="tc" href={sourceLink(data.source.url, data.source.platform, start)}
+                        target="_blank" rel="noreferrer">{fmtTime(start)}</a>
+                      {' '}{text}
+                    </div>
+                  );
+                })}
               </div>
             </details>
           )}
