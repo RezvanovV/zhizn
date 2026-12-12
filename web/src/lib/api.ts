@@ -42,7 +42,9 @@ export const api = {
   // ---------- источники (входящие) ----------
   sources: () =>
     q<SourceWithCards[]>(
-      supabase.from('sources').select('*, cards(id, type, status)').order('created_at', { ascending: false }),
+      supabase.from('sources').select(
+        'id,url,platform,title,author,duration_sec,thumbnail_url,status,progress,step,error,created_at,processed_at,cards(id,type,status)',
+      ).order('created_at', { ascending: false }),
     ),
 
   source: (id: string) => q<Source>(supabase.from('sources').select('*').eq('id', id).single()),

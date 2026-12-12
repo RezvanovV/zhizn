@@ -95,6 +95,15 @@ export default function Review() {
             </span>
           </a>
 
+          {data.source.transcript && (
+            <details className="card">
+              <summary className="card-title">Расшифровка</summary>
+              <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                {data.source.transcript}
+              </div>
+            </details>
+          )}
+
           {drafts.length === 0 ? (
             <AlreadyReviewed cards={data.cards} />
           ) : (

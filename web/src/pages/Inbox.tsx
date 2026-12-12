@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useLoad } from '../lib/useLoad';
@@ -41,6 +41,12 @@ export default function Inbox() {
   const reviewCount = sources.filter(needsReview).length;
   const queueCount = sources.filter(inQueue).length;
   const shown = sources.filter((s) => (filter === 'review' ? needsReview(s) : filter === 'queue' ? inQueue(s) : true));
+
+  useEffect(() => {
+    if (!queueCount) return;
+    const timer = window.setInterval(reload, 10_000);
+    return () => window.clearInterval(timer);
+  }, [queueCount, reload]);
 
   return (
     <main className="screen">

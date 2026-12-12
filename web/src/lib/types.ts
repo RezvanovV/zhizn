@@ -19,6 +19,7 @@ export interface Source {
   author: string | null;
   duration_sec: number | null;
   thumbnail_url: string | null;
+  transcript: string | null;
   status: SourceStatus;
   progress: number;
   step: string | null;
@@ -76,7 +77,7 @@ export interface Card {
 
 export type SourceBrief = Pick<Source, 'url' | 'platform' | 'title' | 'created_at'>;
 export type CardWithSource = Card & { sources: SourceBrief | null };
-export type SourceWithCards = Source & { cards: Pick<Card, 'id' | 'type' | 'status'>[] };
+export type SourceWithCards = Omit<Source, 'transcript'> & { cards: Pick<Card, 'id' | 'type' | 'status'>[] };
 
 export interface CalendarEvent {
   id: string;
