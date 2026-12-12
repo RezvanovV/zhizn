@@ -321,10 +321,11 @@ select.input { background-color: var(--surface); color: var(--text); appearance:
 select.input option { background-color: var(--surface); color: var(--text); }
 
 /* ---------- настройки профиля ---------- */
-.settings-page { font-family: var(--font-system); animation: settings-enter 240ms cubic-bezier(.2,.8,.2,1) both; }
+.settings-page { font-family: var(--font-system); background: var(--bg); overflow-x: clip; }
+.settings-page > :not(dialog) { animation: settings-enter 450ms cubic-bezier(.23,.72,.24,1) both; }
 @keyframes settings-enter {
-  from { transform: translateX(28px); opacity: .5; }
-  to { transform: translateX(0); opacity: 1; }
+  from { transform: translateX(32px); }
+  to { transform: translateX(0); }
 }
 .settings-group {
   border-radius: 16px;
@@ -380,19 +381,18 @@ select.input option { background-color: var(--surface); color: var(--text); }
   max-width: none;
   max-height: calc(100dvh - env(safe-area-inset-top) - 16px);
   padding: 0;
-  border: 1px solid var(--border);
-  border-bottom: 0;
-  border-radius: 24px 24px 0 0;
+  border: 0;
+  border-radius: 10px 10px 0 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-system);
 }
-.bottom-sheet[open] { animation: sheet-enter 260ms cubic-bezier(.2,.75,.2,1) both; }
-.bottom-sheet[open].is-closing { animation: sheet-exit 200ms ease-in both; }
-.bottom-sheet::backdrop { background: rgb(0 0 0 / 32%); animation: sheet-fade 260ms ease both; }
-.bottom-sheet.is-closing::backdrop { animation: sheet-fade 200ms ease reverse both; }
+.bottom-sheet[open] { animation: sheet-enter 450ms cubic-bezier(.23,.72,.24,1) both; }
+.bottom-sheet[open].is-closing { animation: sheet-exit 300ms ease-in both; }
+.bottom-sheet::backdrop { background: rgb(0 0 0 / 32%); animation: sheet-fade 450ms ease both; }
+.bottom-sheet.is-closing::backdrop { animation: sheet-fade 300ms ease reverse both; }
 @keyframes sheet-enter { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes sheet-exit { from { transform: translateY(0); } to { transform: translateY(100%); } }
 @keyframes sheet-fade { from { opacity: 0; } to { opacity: 1; } }
@@ -428,7 +428,7 @@ select.input option { background-color: var(--surface); color: var(--text); }
 }
 .bottom-sheet > .bottom-sheet-content > .btn { width: 100%; }
 @media (prefers-reduced-motion: reduce) {
-  .settings-page, .bottom-sheet[open], .bottom-sheet::backdrop { animation: none !important; }
+  .settings-page > :not(dialog), .bottom-sheet[open], .bottom-sheet::backdrop { animation: none !important; }
 }
 
 /* ---------- входящие и проверка ---------- */
@@ -483,6 +483,22 @@ select.input option { background-color: var(--surface); color: var(--text); }
 .review-transcript { overflow-wrap: anywhere; }
 .review-transcript summary { min-height: 32px; cursor: pointer; }
 .review-transcript div + div { margin-top: 7px; }
+
+.calendar-connect, .calendar-week-nav { display: flex; align-items: center; gap: 5px; }
+.calendar-connect { min-height: 44px; text-decoration: none; font-weight: 600; }
+.calendar-week-nav { justify-content: space-between; }
+.calendar-row { align-items: flex-start; flex-direction: column; gap: 3px; overflow-wrap: anywhere; }
+.recipe-details { display: grid; gap: 12px; }
+.recipe-details .section-title { margin: 0 0 6px; }
+.recipe-editor, .recipe-editor-generation { display: grid; gap: 11px; }
+.recipe-editor-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.recipe-ingredients { min-width: 0; border: 0; padding: 0; margin: 0; }
+.recipe-ingredients legend { padding: 0 0 5px; }
+.recipe-ingredient-row { display: grid; grid-template-columns: minmax(0, 1fr) 4rem 3.4rem auto; gap: 5px; align-items: center; margin-bottom: 5px; }
+.recipe-ingredient-row .input { min-width: 0; padding-inline: 8px; }
+.recipe-ingredient-row .settings-close { min-width: 32px; }
+.recipe-editor textarea.input { height: auto; min-height: 112px; padding-block: 10px; }
+.recipe-editor .btn { width: 100%; }
 @media (prefers-reduced-transparency: reduce) {
   .tabbar-inner { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }

@@ -33,7 +33,7 @@ export default function BottomSheet({ title, children, onDismiss, dismissLabel =
       return;
     }
     setClosing(true);
-    timer.current = window.setTimeout(onDismiss, 200);
+    timer.current = window.setTimeout(onDismiss, 340);
   }
 
   return (
@@ -41,6 +41,11 @@ export default function BottomSheet({ title, children, onDismiss, dismissLabel =
       ref={sheet}
       className={`bottom-sheet${closing ? ' is-closing' : ''}`}
       aria-labelledby={titleId}
+      onAnimationEnd={event => {
+        if (event.target !== event.currentTarget || event.animationName !== 'sheet-exit') return;
+        window.clearTimeout(timer.current);
+        onDismiss();
+      }}
       onCancel={event => {
         event.preventDefault();
         dismiss();

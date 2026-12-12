@@ -6,14 +6,9 @@ import { ChevronIcon, ProfileIcon } from '../components/Icons';
 import { ErrorBox, Loading } from '../components/Status';
 import { api } from '../lib/api';
 import { supabase } from '../lib/supabase';
+import { readTheme, setTheme, themeOptions, type Theme } from '../lib/theme';
 import { useLoad } from '../lib/useLoad';
 
-const themes = [
-  { value: 'system', label: 'Системная' },
-  { value: 'light', label: 'Светлая' },
-  { value: 'dark', label: 'Тёмная' },
-] as const;
-type Theme = typeof themes[number]['value'];
 type AccountAction = 'name' | 'password' | 'logout';
 
 function SettingsPage({ title, back, children }: {
@@ -33,16 +28,12 @@ function SettingsPage({ title, back, children }: {
 }
 
 export default function Settings() {
-  const [theme, setTheme] = useState<Theme>(() => {
-    const saved = localStorage.getItem('zhizn-theme');
-    return themes.find(option => option.value === saved)?.value ?? 'system';
-  });
+  const [theme, selectTheme] = useState(readTheme);
   const [sheet, setSheet] = useState<'theme' | 'trash'>();
 
   function changeTheme(value: Theme) {
+    selectTheme(value);
     setTheme(value);
-    localStorage.setItem('zhizn-theme', value);
-    document.documentElement.dataset.theme = value;
   }
 
   return (
@@ -56,7 +47,7 @@ export default function Settings() {
         <button type="button" className="settings-row" aria-haspopup="dialog" onClick={() => setSheet('theme')}>
           <span className="settings-icon"><SettingsIcon kind="theme" /></span>
           <span className="settings-row-title">Тема</span>
-          <span className="settings-value">{themes.find(option => option.value === theme)?.label}</span>
+          <span className="settings-value">{themeOptions.find(option => option.value === theme)?.label}</span>
           <ChevronIcon size={16} />
         </button>
         <button type="button" className="settings-row" aria-haspopup="dialog" onClick={() => setSheet('trash')}>
@@ -68,7 +59,7 @@ export default function Settings() {
       {sheet === 'theme' && (
         <BottomSheet title="Тема" onDismiss={() => setSheet(undefined)}>
           <div className="settings-group">
-            {themes.map(option => (
+            {themeOptions.map(option => (
               <button key={option.value} type="button" className="settings-row"
                 aria-pressed={option.value === theme} onClick={() => changeTheme(option.value)}>
                 <span className="settings-row-title">{option.label}</span>

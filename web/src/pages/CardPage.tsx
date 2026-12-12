@@ -16,6 +16,9 @@ import {
 } from '../lib/format';
 import type { ActionStatus, CardWithSource } from '../lib/types';
 import { ErrorBox, Loading } from '../components/Status';
+import CardEditor from '../components/CardEditor';
+import RecipeDetails, { hasRecipe } from '../components/RecipeDetails';
+import ScheduleCard from '../components/ScheduleCard';
 
 export default function CardPage() {
   const { id = '' } = useParams();
@@ -25,6 +28,7 @@ export default function CardPage() {
     return { card, areas };
   }, [id]);
   const [busy, setBusy] = useState(false);
+  const [panel, setPanel] = useState<'edit' | 'schedule'>();
 
   if (error) return <main className="screen no-nav"><ErrorBox error={error} /></main>;
   if (!data) return <main className="screen no-nav"><Loading /></main>;
@@ -58,9 +62,10 @@ export default function CardPage() {
           ← {area?.name ?? 'Назад'}
         </button>
         <span style={{ display: 'flex', gap: 8 }}>
-          <span className="badge" style={{ background: '#fff', color: 'var(--muted-2)' }}>
+          <button type="button" className="review-token" aria-label="Изменить тип карточки"
+            aria-haspopup="dialog" onClick={() => setPanel('edit')}>
             {typeLabel[c.type]}
-          </span>
+          </button>
           {badge && (
             <span className="badge" style={{ background: '#fff', color: c.action_status === 'done' ? 'var(--accent)' : 'var(--orange)' }}>
               {badge}
@@ -85,7 +90,7 @@ export default function CardPage() {
           </span>
         </div>
 
-        {c.summary && <p className="card-text" style={{ margin: 0 }}>{c.summary}</p>}
+        {c.summary && (c.type !== 'recipe' || !hasRecipe(c.content)) && <p className="card-text" style={{ margin: 0 }}>{c.summary}</p>}
 
         <CardBody card={c} />
 
@@ -119,10 +124,15 @@ export default function CardPage() {
             {doneButtonLabel(c.type)}
           </button>
         </div>
+        <button type="button" className="btn secondary" aria-haspopup="dialog" onClick={() => setPanel('schedule')}>
+          Запланировать
+        </button>
         <button className="btn danger" onClick={remove}>
           Убрать из базы
         </button>
       </div>
+      {panel === 'edit' && <CardEditor card={c} onClose={() => setPanel(undefined)} onSaved={reload} />}
+      {panel === 'schedule' && <ScheduleCard id={c.id} title={c.title} onClose={() => setPanel(undefined)} />}
     </div>
   );
 }
@@ -130,6 +140,7 @@ export default function CardPage() {
 /** Содержимое карточки — своё для каждого типа */
 function CardBody({ card: c }: { card: CardWithSource }) {
   const x = c.content;
+  if (c.type === 'recipe' && hasRecipe(x)) return <div className="card"><RecipeDetails content={x} /></div>;
   const blocks: ReactNode[] = [];
 
   const facts: string[] = [];

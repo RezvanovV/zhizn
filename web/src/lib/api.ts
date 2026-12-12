@@ -1,7 +1,7 @@
 // Все обращения к базе — в одном месте. Страницы зовут только эти функции.
 import { supabase } from './supabase';
 import { detectPlatform } from './format';
-import type { ActionStatus, Area, CalendarEvent, Card, CardWithSource, Source, SourceWithCards, WorkerReport } from './types';
+import type { ActionStatus, Area, CalendarEvent, Card, CardWithSource, IPhoneSnapshot, RecipeJob, Source, SourceWithCards, WorkerReport } from './types';
 
 type Res = { data: unknown; error: { message: string } | null };
 type ReviewApproval = { id: string; areaId: string; type: Card['type'] };
@@ -83,6 +83,19 @@ export const api = {
 
   card: (id: string) => q<CardWithSource>(supabase.from('cards').select(CARD_WITH_SOURCE).eq('id', id).single()),
 
+  updateCard: (id: string, patch: Pick<Card, 'type' | 'title' | 'content'>) =>
+    q(supabase.from('cards').update(patch).eq('id', id)),
+
+  recipeJob: (id: string) => q<RecipeJob | null>(
+    supabase.from('recipe_jobs').select('status,result,error').eq('card_id', id).maybeSingle(),
+  ),
+
+  requestRecipe: (id: string) =>
+    q(supabase.from('recipe_jobs').upsert({ card_id: id, status: 'pending', result: null, error: null })),
+
+  dismissRecipe: (id: string) =>
+    q(supabase.from('recipe_jobs').update({ status: 'applied' }).eq('card_id', id).eq('status', 'done')),
+
   reviewCards: async (approvals: ReviewApproval[], rejectIds: string[]) => {
     const groups = new Map<string, { area_id: string; type: Card['type']; ids: string[] }>();
     for (const { id, areaId, type } of approvals) {
@@ -153,6 +166,18 @@ export const api = {
   },
 
   // ---------- календарь ----------
+  iPhoneSnapshot: () => q<IPhoneSnapshot | null>(
+    supabase.from('iphone_sync').select('last_sync_at,events,reminders').maybeSingle(),
+  ),
+
+  iPhoneConnection: () => q<{ key_hash: string | null; last_sync_at: string | null } | null>(
+    supabase.from('iphone_sync').select('key_hash,last_sync_at').maybeSingle(),
+  ),
+
+  setIPhoneKey: (key_hash: string | null) =>
+    q(supabase.from('iphone_sync').upsert(key_hash
+      ? { key_hash } : { key_hash, events: [], reminders: [], last_sync_at: null }, { onConflict: 'owner_id' })),
+
   eventsBetween: (from: Date, to: Date) =>
     q<CalendarEvent[]>(
       supabase

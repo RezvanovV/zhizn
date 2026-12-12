@@ -40,6 +40,7 @@ export interface CardContent {
   time_min?: number;
   meal?: 'breakfast' | 'lunch' | 'dinner' | 'snack';
   servings?: number;
+  temperature?: string;
   ingredients?: Ingredient[];
   steps?: string[];
   // exercise
@@ -103,6 +104,35 @@ export interface CalendarEvent {
   card_id: string | null;
   title: string;
   starts_at: string;
+  ends_at?: string | null;
   destination: 'app' | 'reminders' | 'google';
   status: 'planned' | 'done' | 'cancelled';
+}
+
+export interface IPhoneEvent {
+  title: string;
+  calendar: string;
+  starts_at: string;
+  ends_at: string | null;
+  date: string | null;
+  through: string | null;
+}
+
+export interface IPhoneReminder {
+  title: string;
+  list: string;
+  due_at: string | null;
+  completed: boolean;
+}
+
+export interface IPhoneSnapshot {
+  last_sync_at: string | null;
+  events: IPhoneEvent[];
+  reminders: IPhoneReminder[];
+}
+
+export interface RecipeJob {
+  status: 'pending' | 'processing' | 'done' | 'error' | 'applied';
+  result: { title: string; content: CardContent } | null;
+  error: string | null;
 }

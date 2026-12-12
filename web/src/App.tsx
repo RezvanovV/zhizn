@@ -12,10 +12,10 @@ import Base from './pages/Base';
 import Sphere from './pages/Sphere';
 import CardPage from './pages/CardPage';
 import Calendar from './pages/Calendar';
+import IPhoneSetup from './pages/IPhoneSetup';
 import Profile from './pages/Profile';
 import Settings, { Account } from './pages/Settings';
 
-document.documentElement.dataset.theme = localStorage.getItem('zhizn-theme') || 'system';
 
 export default function App() {
   // undefined — ещё проверяем, вошёл ли пользователь
@@ -56,6 +56,7 @@ export default function App() {
         </Route>
         <Route path="profile/settings" element={<><ScrollToTop /><Settings /></>} />
         <Route path="profile/settings/account" element={<><ScrollToTop /><Account user={session.user} /></>} />
+        <Route path="calendar/iphone" element={<><ScrollToTop /><IPhoneSetup /></>} />
         <Route path="review/:id" element={<><ScrollToTop /><Review /></>} />
         <Route path="card/:id" element={<><ScrollToTop /><CardPage /></>} />
         <Route path="*" element={<Navigate to="/" replace />} />

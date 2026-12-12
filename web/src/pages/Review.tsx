@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import BottomSheet from '../components/BottomSheet';
 import { ChevronIcon, PlayIcon } from '../components/Icons';
 import { ErrorBox, Loading } from '../components/Status';
+import RecipeDetails, { hasRecipe } from '../components/RecipeDetails';
 import { api } from '../lib/api';
 import { fmtTime, platformLabel, shortUrl, sourceLink, typeLabel } from '../lib/format';
 import { inQueue, sourceState, sourceStates } from '../lib/sourceState';
@@ -190,6 +191,12 @@ function DraftReview({ source, drafts, areas }: { source: Source; drafts: Card[]
               </button>
             </div>
             {card.summary && <p className="card-text">{card.summary}</p>}
+            {type === 'recipe' && hasRecipe(card.content) && (
+              <details className="review-transcript">
+                <summary>Посмотреть рецепт</summary>
+                <RecipeDetails content={card.content} />
+              </details>
+            )}
             <div className="review-card-meta">
               {card.timecode_sec != null && <Timecode source={source} seconds={card.timecode_sec} />}
               {card.unverified && <span className="warn">Не проверено</span>}
